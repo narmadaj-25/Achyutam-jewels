@@ -1,5 +1,5 @@
 
-const Product = require("../models/Product");
+const Product = require("../models/product");
 
 // Add a new product
 const addProduct = async (req, res) => {
@@ -20,7 +20,7 @@ const addProduct = async (req, res) => {
 // Get all products
 const getProducts = async (req, res) => {
     try {
-        const products = await Product.find().populate("category", "categoryName");
+        const products = await Product.find();
 
         res.status(200).json(products);
     } catch (error) {
@@ -40,7 +40,9 @@ const updateProduct = async (req, res) => {
         );
 
         if (!product) {
-            return res.status(404).json({ message: "Product not found" });
+            return res.status(404).json({
+                message: "Product not found"
+            });
         }
 
         res.status(200).json({
@@ -48,7 +50,9 @@ const updateProduct = async (req, res) => {
             product
         });
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        res.status(400).json({
+            message: error.message
+        });
     }
 };
 
@@ -58,14 +62,18 @@ const deleteProduct = async (req, res) => {
         const product = await Product.findByIdAndDelete(req.params.id);
 
         if (!product) {
-            return res.status(404).json({ message: "Product not found" });
+            return res.status(404).json({
+                message: "Product not found"
+            });
         }
 
         res.status(200).json({
             message: "Product deleted successfully"
         });
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        res.status(400).json({
+            message: error.message
+        });
     }
 };
 
