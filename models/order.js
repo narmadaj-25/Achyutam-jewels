@@ -9,26 +9,12 @@ const orderSchema = new mongoose.Schema({
         required: true
     },
 
-    customerName: {
-        type: String,
-        required: true
-    },
-
-    phone: {
-        type: String,
-        required: true
-    },
-
-    email: {
-        type: String,
-        required: true
-    },
-
     items: [
         {
             product: {
                 type: mongoose.Schema.Types.ObjectId,
-                ref: "Product"
+                ref: "Product",
+                required: true
             },
 
             productName: {
@@ -43,14 +29,16 @@ const orderSchema = new mongoose.Schema({
 
             quantity: {
                 type: Number,
-                required: true
+                required: true,
+                min: 1
             }
         }
     ],
 
     totalAmount: {
         type: Number,
-        required: true
+        required: true,
+        min: 0
     },
 
     orderStatus: {
@@ -60,21 +48,6 @@ const orderSchema = new mongoose.Schema({
     },
 
     deliveryAddress: {
-        type: String,
-        required: true
-    },
-
-    city: {
-        type: String,
-        required: true
-    },
-
-    state: {
-        type: String,
-        required: true
-    },
-
-    pincode: {
         type: String,
         required: true
     }

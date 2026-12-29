@@ -2,6 +2,7 @@
 const mongoose = require("mongoose");
 
 const customerSchema = new mongoose.Schema({
+
     name: {
         type: String,
         required: true
@@ -14,17 +15,14 @@ const customerSchema = new mongoose.Schema({
         lowercase: true
     },
 
-    password: {
+    phone: {
         type: String,
         required: true
     },
 
-    phone: {
-        type: String
-    },
-
     address: {
-        type: String
+        type: String,
+        required: true
     }
 
 }, { timestamps: true });
