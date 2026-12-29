@@ -643,46 +643,44 @@ footer {
 // PRODUCT COLLECTION
 // =================================
 
-const products = [
+let products = [];
 
-{img:'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=600&q=80',name:'Gold Plated Ring',price:550},
-
-{img:'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&q=80',name:'Gold Plated Necklace',price:1800},
-
-{img:'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=600&q=80',name:'Gold Plated Bangles',price:899},
-
-{img:'https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=600&q=80',name:'Gold Plated Chain',price:1500},
-
-{img:'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600&q=80',name:'AD Stone Necklace',price:499},
-
-{img:'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=600&q=80',name:'Gold Plated Earrings',price:800},
-
-{img:'https://images.unsplash.com/photo-1611107683227-e9060eccd846?w=600&q=80',name:'Gold Plated Chain Necklace',price:2900},
-
-{img:'https://images.unsplash.com/photo-1625792508300-0e1f913a3a50?w=600&q=80',name:'Gold Plated Bracelet',price:2000},
-
-{img:'https://images.unsplash.com/photo-1761211106346-939cb32005d7?w=600&q=80',name:'Heart Pendant Necklace',price:900},
-
-{img:'https://images.unsplash.com/photo-1766560362279-cfb5346871d3?w=600&q=80',name:'Gold Accent Beaded Bracelet',price:780},
-
-{img:'https://images.unsplash.com/photo-1595345705177-ffe090eb0784?w=600&q=80',name:'Pearl Necklace Set',price:1200},
-
-{img:'https://images.unsplash.com/photo-1727859350557-3e4bd9bf1827?w=600&q=80',name:'Pearl Bracelet',price:600},
-
-{img:'https://images.unsplash.com/photo-1589674799058-82430f276350?w=600&q=80',name:'AD Stone Ring',price:843},
-
-{img:'https://images.unsplash.com/photo-1792862461015-92716d6075fb?w=600&q=80',name:'AD Stone Earrings',price:540},
-
-{img:'https://images.unsplash.com/photo-1689775701503-9e31125f0183?w=600&q=80',name:'Golden Hoop Earrings',price:750},
-
-{img:'https://i.etsystatic.com/10204022/c/2678/2678/160/56/il/5527db/4318949917/il_600x600.4318949917_iyyv.jpg',name:'Classic Gold Bangle',price:1500}
-
-];
+const API_URL = "http://localhost:5000/api/products";
 
 const cart = {};
 
 const box = document.getElementById('products');
 const cartBox = document.getElementById('cartBox');
+// FETCH PRODUCTS FROM MONGODB
+
+async function loadProducts() {
+    try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+            throw new Error("Failed to fetch products");
+        }
+
+        const data = await response.json();
+
+        products = data.map(product => ({
+            id: product._id,
+            img: product.image,
+            name: product.name,
+            price: Number(product.price),
+            category: product.category,
+            stock: product.stock
+        }));
+
+        showProducts(products);
+
+        console.log("Products loaded from MongoDB:", products);
+
+    } catch (error) {
+        console.error("Error loading products:", error);
+        box.innerHTML = "<p>Unable to load products. Please try again.</p>";
+    }
+}
 
 
 // =================================
@@ -810,7 +808,7 @@ document.getElementById('search').oninput = function() {
 };
 
 
-showProducts(products);
+loadProducts();
 
 
 // =================================
@@ -1126,80 +1124,151 @@ document.getElementById('backToShop').onclick = showHome;
 // WHATSAPP ORDER
 // =================================
 
-document.getElementById('addressForm').onsubmit = function(e) {
 
-  e.preventDefault();
+// =================================
+// SAVE ORDER TO MONGODB + WHATSAPP
+// =================================
 
-  const user = JSON.parse(localStorage.getItem('loggedInUser'));
+document.getElementById('addressForm').onsubmit = async function(e) {
 
-  if(!user) {
+    e.preventDefault();
 
-    alert('Please login first!');
+    const user = JSON.parse(localStorage.getItem('loggedInUser'));
 
-    logout();
+    if (!user) {
+        alert('Please login first!');
+        return;
+    }
 
-    return;
+    const name = document.getElementById('fullName').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const city = document.getElementById('city').value.trim();
+    const state = document.getElementById('state').value.trim();
+    const pincode = document.getElementById('pincode').value.trim();
 
-  }
+    const deliveryAddress =
+        `${address}, ${city}, ${state} - ${pincode}`;
 
-  const t = totals();
+    const selectedProducts = products.filter(
+        p => cart[p.name] > 0
+    );
 
-  if(t.items === 0) {
+    if (selectedProducts.length === 0) {
+        alert('Your cart is empty!');
+        return;
+    }
 
-    alert('Your cart is empty!');
+    try {
 
-    return;
+        // STEP 1: SAVE CUSTOMER
 
-  }
+        const customerResponse = await fetch(
+            "http://localhost:5000/api/customers",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    name: name,
+                    email: user.email,
+                    phone: phone,
+                    address: deliveryAddress
+                })
+            }
+        );
 
-  const name = document.getElementById('fullName').value.trim();
+        const customerData = await customerResponse.json();
 
-  const phone = document.getElementById('phone').value.trim();
+        if (!customerResponse.ok) {
+            throw new Error(customerData.message || "Customer saving failed");
+        }
 
-  const address = document.getElementById('address').value.trim();
+        const customerId =
+            customerData.customer?._id || customerData._id;
 
-  const city = document.getElementById('city').value.trim();
+        if (!customerId) {
+            throw new Error("Customer ID not received");
+        }
 
-  const state = document.getElementById('state').value.trim();
+        // STEP 2: SAVE ORDER
 
-  const pincode = document.getElementById('pincode').value.trim();
+        const orderItems = selectedProducts.map(p => ({
+            product: p.id,
+            quantity: cart[p.name]
+        }));
 
-  const details = `
+        const orderResponse = await fetch(
+            "http://localhost:5000/api/orders",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    customer: customerId,
+                    items: orderItems,
+                    deliveryAddress: deliveryAddress
+                })
+            }
+        );
 
+        const orderData = await orderResponse.json();
+
+        if (!orderResponse.ok) {
+            throw new Error(orderData.message || "Order saving failed");
+        }
+
+        // STEP 3: OPEN WHATSAPP
+
+        const total = selectedProducts.reduce(
+            (sum, p) => sum + p.price * cart[p.name], 0
+        );
+
+        const details = `
 Hello Achyutam Jewels!
 
 NEW CUSTOMER ORDER
 
 CUSTOMER DETAILS:
 
-Name: ${user.name}
+Name: ${name}
 Email: ${user.email}
+Phone: ${phone}
 
 PRODUCT DETAILS:
 
-${products.filter(p => cart[p.name] > 0)
-  .map(p => `${p.name} × ${cart[p.name]} = ₹${p.price * cart[p.name]}`)
-  .join('\n')}
+${selectedProducts.map(p =>
+    `${p.name} × ${cart[p.name]} = ₹${p.price * cart[p.name]}`
+).join('\n')}
 
-TOTAL AMOUNT: ₹${t.price.toLocaleString('en-IN')}
+TOTAL AMOUNT: ₹${total.toLocaleString('en-IN')}
 
 DELIVERY DETAILS:
 
-Name: ${name}
-Phone: ${phone}
-Address: ${address}
-City: ${city}
-State: ${state}
-PIN Code: ${pincode}
+${deliveryAddress}
+
+Order ID: ${orderData.order?._id || orderData._id}
 
 Please confirm my order. Thank you!
 `;
 
-  const whatsappURL =
-    'https://wa.me/917483326023?text=' +
-    encodeURIComponent(details);
+        alert("Order successfully saved in MongoDB!");
 
-  window.open(whatsappURL,'_blank');
+        const whatsappURL =
+            'https://wa.me/917483326023?text=' +
+            encodeURIComponent(details);
+
+        window.open(whatsappURL, '_blank');
+
+    } catch (error) {
+
+        console.error("Order Error:", error);
+
+        alert("Unable to place order: " + error.message);
+
+    }
 
 };
 

@@ -15,14 +15,19 @@ const customerSchema = new mongoose.Schema({
         lowercase: true
     },
 
-    phone: {
+    password: {
         type: String,
         required: true
     },
 
+    phone: {
+        type: String,
+        default: ""
+    },
+
     address: {
         type: String,
-        required: true
+        default: ""
     }
 
 }, { timestamps: true });
